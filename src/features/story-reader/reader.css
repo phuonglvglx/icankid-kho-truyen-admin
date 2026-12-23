@@ -1,0 +1,520 @@
+/*
+ * Trang đọc truyện (/story/:id): bảng màu và kiểu chữ lấy từ bản thiết kế "Trang đọc truyện" (tiền tố rd-).
+ * Chỉ là LỚP TRÌNH BÀY: không đụng tới sách lật, giọng đọc hay cổng tải ảnh. Biến màu chỉ có hiệu lực trong .rd-root nên không ảnh hưởng trang khác.
+ *
+ * MỤC TIÊU: hình truyện chiếm diện tích lớn nhất có thể. Reader KHÔNG còn header/footer của thư viện và không còn thẻ trắng bọc sách; toàn bộ khung nhìn gồm
+ *   1. thanh trên MỎNG (quay lại · tiêu đề · logo),
+ *   2. vùng sách (.rd-stage → .book-stage) lấy hết phần còn lại,
+ *   3. thanh điều khiển MỘT HÀNG nằm TRONG luồng ngay dưới sách nên không bao giờ che hình.
+ * Một/hai trang theo khung nhìn do BookViewer quyết định (book/spread.ts); CSS ở đây chỉ lo phần quanh sách. Dùng chung biến của thư viện (.lib-root) nên tệp này phải
+ * được nạp SAU library.css (xem ReaderLayout).
+ */
+.lib-root.rd-root {
+  --paper: #fffcf1;
+  --rd-green: #8cc63f;
+  --rd-green-dark: #315817;
+  --rd-control: #ecf8b4;
+  --rd-control-border: #d8eaa4;
+  --rd-orange: #f7941d;
+  --rd-focus: #0057a5;
+  --rd-shadow: 0 4px 12px rgb(49 88 23 / 0.08);
+  --rd-bar: 46px; /* chiều cao nút của thanh điều khiển (≥ 44 px để chạm dễ) */
+}
+
+/* ===== Khung nội dung: không đệm, sách tràn hết khung nhìn ===== */
+.rd-main {
+  padding: 0 clamp(4px, 1vw, 12px);
+  padding-inline: max(clamp(4px, 1vw, 12px), env(safe-area-inset-left)) max(clamp(4px, 1vw, 12px), env(safe-area-inset-right));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* Khung vừa khít khung nhìn (index.css): không chừa khoảng thở phía dưới, thanh điều khiển sát đáy. */
+.rd-root .reader-fit {
+  --reader-gap: 0px;
+}
+
+/* ===== Thanh trên mỏng ===== */
+.rd-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding-block: 3px;
+}
+.rd-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 14px 4px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--rd-green-dark);
+  font: 700 16px/1.2 var(--font-ui);
+  box-shadow: 0 1px 4px rgb(49 88 23 / 0.08);
+  transition:
+    background-color 0.16s,
+    transform 0.16s;
+}
+.rd-back:hover {
+  background: #f4fae5;
+}
+.rd-back:active {
+  transform: translateY(1px);
+}
+.rd-back svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.rd-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--rd-green-dark);
+  font: 800 clamp(16px, 2.2vw, 20px) / 1.15 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rd-logo {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 26px;
+}
+/* Nút quay lại trong thanh điều khiển: chỉ dùng khi thanh trên bị ẩn (màn hình thấp). */
+.rd-back--bar {
+  display: none;
+}
+
+/* Focus nhìn rõ trên mọi nền của trang đọc (xanh thương hiệu, đặc, không phụ thuộc màu nền). */
+.rd-back:focus-visible,
+.rd-btn:focus-visible {
+  outline: 3px solid var(--rd-focus);
+  outline-offset: 3px;
+}
+
+/* ===== Vùng sách: lấy hết phần còn lại, không thẻ bọc, không đệm ===== */
+.rd-stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+}
+/* Trang ảnh KHÔNG bo góc/viền/nền (ảnh chính là trang, không cắt: xem .book-page--image trong index.css). Trang chữ (truyện không có ảnh) giữ phông của trình đọc. */
+.rd-root .book-frame {
+  font: 1.125rem/1.6 var(--font-body);
+}
+.rd-root .book-page:not(.book-page--image) {
+  border-color: var(--line);
+}
+
+/* ===== Thanh điều khiển: MỘT hàng — Trước | tiến trình | Nghe | Tiếp ===== */
+.rd-panel {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, 920px);
+  margin: 4px auto 6px;
+  padding: 5px 6px;
+  border: 1.5px solid var(--rd-control-border);
+  border-radius: 18px;
+  background: var(--rd-control);
+  box-shadow: var(--rd-shadow);
+  container-type: inline-size;
+}
+.rd-controls {
+  display: contents; /* các nút là con trực tiếp của .rd-panel, sắp theo order */
+}
+.rd-btn--prev,
+.rd-back--bar {
+  order: 1;
+}
+.rd-progress {
+  order: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-inline: 4px;
+}
+.rd-listen {
+  order: 3;
+}
+.rd-btn--next {
+  order: 4;
+}
+.rd-count {
+  color: var(--rd-green-dark);
+  font: 700 14px/1.1 var(--font-ui);
+  text-align: center;
+  white-space: nowrap;
+}
+.rd-track {
+  width: 100%;
+  height: 8px;
+  overflow: hidden;
+  border: 1.5px solid #d9ded2;
+  border-radius: 999px;
+  background: #fff;
+}
+.rd-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--rd-green);
+  transition: width 0.4s ease;
+}
+
+.rd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--rd-bar);
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  font: 700 18px/1.1 var(--font-ui);
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 3px 0 rgb(54 70 31 / 0.08);
+  transition:
+    filter 0.16s,
+    transform 0.16s,
+    box-shadow 0.16s,
+    background-color 0.16s;
+}
+.rd-btn svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.rd-btn__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rd-btn:hover {
+  filter: brightness(0.97);
+}
+.rd-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgb(54 70 31 / 0.08);
+}
+
+/* Hai đầu truyện: aria-disabled (không dùng `disabled` để focus không rơi về <body>) nên phải tự tắt hiệu ứng nhấn. */
+.rd-btn[aria-disabled='true'] {
+  cursor: default;
+  pointer-events: none;
+  box-shadow: none;
+  opacity: 0.5;
+}
+.rd-btn--prev {
+  background: #f7f8e9;
+  color: var(--rd-green-dark);
+}
+.rd-btn--next {
+  background: var(--rd-orange);
+  color: #263b12;
+}
+
+/* Nghe / Tạm dừng / Tiếp tục: hồng nhạt; ĐANG ĐỌC đổi sang hồng đậm, TẠM DỪNG có viền hồng, CHỜ giọng thì mờ và icon xoay. */
+.rd-listen {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+}
+.rd-btn--listen {
+  flex: 1 1 0;
+  background: #f7cde8;
+  color: #8a1459;
+}
+.rd-btn--listen[data-speech-state='speaking'] {
+  background: #ed2490;
+  color: #fff;
+}
+.rd-btn--listen[data-speech-state='paused'] {
+  box-shadow: inset 0 0 0 2px #ed2490;
+}
+.rd-btn--listen[aria-disabled='true'] {
+  opacity: 0.75;
+  cursor: progress;
+}
+/* Trang không có chữ để đọc: khóa nút Nghe (mờ như Trước/Tiếp ở hai đầu truyện, không nhận chuột/chạm). */
+.rd-btn--listen[aria-disabled='true'][data-speech-blocked='no-text'] {
+  opacity: 0.5;
+  cursor: default;
+}
+.rd-btn--listen.is-blocked {
+  opacity: 0.7;
+}
+.rd-btn--replay {
+  flex: none;
+  width: var(--rd-bar);
+  padding: 0;
+  border: 1.5px solid #f0b4d8;
+  background: #fff;
+  color: #8a1459;
+}
+.rd-spin {
+  animation: rd-spin 1s linear infinite;
+}
+@keyframes rd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Lời nhắn (thiếu giọng đọc, lỗi): nổi phía trên thanh điều khiển, tuyệt đối nên không làm đổi cỡ sách (che một góc hình trong vài giây, tự tắt). */
+.rd-note {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 10;
+  translate: -50% 0;
+  width: min(24rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--rd-green-dark);
+  color: #fff;
+  font: 600 16px/1.35 var(--font-ui);
+  text-align: center;
+  box-shadow: 0 8px 20px rgb(38 56 10 / 0.28);
+  pointer-events: none;
+  animation: rd-note-in 0.25s ease-out both;
+}
+@keyframes rd-note-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Thanh hẹp mà đang có nút "Nghe lại": nút Tạm dừng/Tiếp tục chỉ còn biểu tượng (vẫn có tên truy cập) để các nút không chen nhau. */
+@container (max-width: 559px) {
+  .rd-listen[data-has-replay] .rd-btn__label {
+    display: none;
+  }
+}
+
+/* ===== Hết truyện ===== */
+.rd-end {
+  width: min(100%, 900px);
+  margin: 24px auto 0;
+  padding: 28px 20px;
+  border: 2px solid var(--line);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--rd-shadow);
+  text-align: center;
+  animation: rd-note-in 0.35s ease-out both;
+}
+.rd-end__emoji {
+  margin: 0;
+  font-size: 44px;
+  line-height: 1;
+}
+.rd-end h2 {
+  margin: 8px 0 0;
+  color: var(--rd-green-dark);
+  font: 800 clamp(28px, 4vw, 36px) / 1.15 var(--font-ui);
+}
+.rd-end p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.rd-end__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+/* ===== Màn chờ tải ảnh ===== */
+.rd-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(100%, 560px);
+  margin: 28px auto 0;
+  padding: 32px 24px;
+  border: 2px solid var(--line);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--rd-shadow);
+  text-align: center;
+}
+.rd-state h1 {
+  margin: 0;
+  color: var(--rd-green-dark);
+  font: 800 clamp(26px, 4vw, 34px) / 1.15 var(--font-ui);
+}
+.rd-state__title {
+  margin: 0;
+  font: 700 20px/1.3 var(--font-ui);
+}
+.rd-state__body {
+  margin: 0;
+  color: var(--muted);
+}
+.rd-state__emoji {
+  font-size: 56px;
+  line-height: 1;
+}
+.rd-state__progress {
+  width: 100%;
+}
+.rd-state__progress p {
+  margin: 8px 0 0;
+  color: var(--rd-green-dark);
+  font: 700 18px/1.2 var(--font-ui);
+}
+.rd-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+
+/* ===== Điện thoại dọc / màn hình hẹp (≤ 600 px) ===== */
+@media (max-width: 600px) {
+  .rd-top {
+    min-height: 38px;
+    gap: 8px;
+  }
+  .rd-back {
+    min-height: 34px;
+    padding: 3px 12px 3px 8px;
+    font-size: 15px;
+  }
+  .rd-logo {
+    height: 22px;
+  }
+  .rd-panel {
+    gap: 6px;
+    margin: 2px auto 4px;
+    padding: 4px;
+    border-radius: 16px;
+  }
+  .rd-btn {
+    gap: 6px;
+    padding: 0 12px;
+    font-size: 16px;
+  }
+  .rd-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* Trước chỉ còn mũi tên (vẫn có tên truy cập "Trang trước"); Tiếp (nút chính) và Nghe giữ chữ. */
+  .rd-btn--prev {
+    padding: 0;
+    width: var(--rd-bar);
+  }
+  .rd-btn--prev .rd-btn__label {
+    display: none;
+  }
+  .rd-end {
+    margin-top: 18px;
+    padding: 22px 16px;
+    border-radius: 20px;
+  }
+}
+/* Màn hình rất hẹp: Tiếp chỉ còn mũi tên; thanh tiến trình nhường chỗ cho nút. */
+@media (max-width: 359px) {
+  .rd-btn--next {
+    padding: 0;
+    width: var(--rd-bar);
+  }
+  .rd-btn--next .rd-btn__label {
+    display: none;
+  }
+}
+
+/* ===== Máy tính bảng / máy tính: nút lớn hơn một chút (vẫn một hàng) ===== */
+@media (min-width: 700px) and (min-height: 480px) {
+  .rd-top {
+    min-height: 44px;
+  }
+  .rd-logo {
+    height: 30px;
+  }
+  .rd-panel {
+    margin-bottom: 8px;
+  }
+  .rd-count {
+    font-size: 15px;
+  }
+}
+
+/* ===== Màn hình thấp (≤ 500 px, điện thoại nằm ngang) =====
+   Thanh trên ẩn (tiêu đề chỉ còn cho trình đọc màn hình, nút quay lại chuyển vào thanh điều khiển): toàn bộ phần chrome chỉ còn MỘT hàng ở đáy. */
+@media (max-height: 500px) {
+  .rd-main {
+    padding-inline: max(6px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-right));
+  }
+  .rd-top {
+    min-height: 0;
+    padding: 0;
+  }
+  .rd-top .rd-back,
+  .rd-logo {
+    display: none;
+  }
+  .rd-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .rd-back--bar {
+    display: inline-flex;
+    justify-content: center;
+    width: var(--rd-bar);
+    min-height: var(--rd-bar);
+    padding: 0;
+  }
+  .rd-panel {
+    margin: 2px auto 3px;
+    padding: 3px 4px;
+    border-radius: 14px;
+  }
+  .rd-btn--prev,
+  .rd-btn--next {
+    padding: 0 14px;
+  }
+  .rd-btn--prev {
+    width: auto;
+  }
+  .rd-btn--prev .rd-btn__label {
+    display: inline;
+  }
+  /* Chữ của nút Nghe ẩn cho gọn (vẫn có aria-label). */
+  .rd-btn--listen .rd-btn__label {
+    display: none;
+  }
+  .rd-listen .rd-btn--listen {
+    flex: none;
+    width: 56px;
+  }
+  .rd-end {
+    margin-top: 12px;
+    padding: 14px;
+  }
+}

@@ -1,0 +1,217 @@
+services:
+  supabase-db:
+    image: supabase/postgres:15.8.1.060
+    container_name: icankid-supabase-db
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - log_min_messages=fatal
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Run node scripts/init-supabase-env.mjs first}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run node scripts/init-supabase-env.mjs first}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      JWT_SECRET: ${JWT_SECRET:?Run node scripts/init-supabase-env.mjs first}
+      JWT_EXP: 3600
+    volumes:
+      - supabase_db_data:/var/lib/postgresql/data
+      - ./supabase-selfhost/db-roles-init.sh:/docker-entrypoint-initdb.d/zz-icankid-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -h localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  supabase-auth:
+    image: supabase/gotrue:v2.170.0
+    container_name: icankid-supabase-auth
+    restart: unless-stopped
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${PUBLIC_SUPABASE_URL:-http://localhost:8000}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@supabase-db:5432/postgres
+      GOTRUE_SITE_URL: ${ADMIN_SITE_URL:-http://localhost:3100}
+      GOTRUE_URI_ALLOW_LIST: ${ALLOWED_ORIGINS:-https://sanchoi.icankid.vn,https://admin-truyen.icankid.vn,http://localhost:3099,http://localhost:3100}
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_SMTP_ADMIN_EMAIL: admin@icankid.vn
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:9999/health",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  supabase-rest:
+    image: postgrest/postgrest:v12.2.3
+    container_name: icankid-supabase-rest
+    restart: unless-stopped
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@supabase-db:5432/postgres
+      PGRST_DB_SCHEMAS: public,storage,graphql_public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: 3600
+
+  supabase-storage:
+    image: supabase/storage-api:v1.19.1
+    container_name: icankid-supabase-storage
+    restart: unless-stopped
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+      supabase-rest:
+        condition: service_started
+    environment:
+      ANON_KEY: ${SUPABASE_ANON_KEY}
+      SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      POSTGREST_URL: http://supabase-rest:3000
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@supabase-db:5432/postgres
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: ap-southeast-1
+      GLOBAL_S3_BUCKET: stub
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - supabase_storage_data:/var/lib/storage
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:5000/status",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  supabase-migrate:
+    image: postgres:15-alpine
+    container_name: icankid-supabase-migrate
+    restart: "no"
+    depends_on:
+      supabase-db:
+        condition: service_healthy
+      supabase-auth:
+        condition: service_healthy
+      supabase-storage:
+        condition: service_healthy
+    environment:
+      PGHOST: supabase-db
+      PGPORT: 5432
+      PGUSER: supabase_admin
+      PGDATABASE: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SUPABASE_SEED: ${SUPABASE_SEED:-true}
+    volumes:
+      - ./supabase-selfhost/migrate.sh:/migrate.sh:ro
+      - ./supabase/migrations:/migrations:ro
+      - ./supabase/seed.sql:/seed.sql:ro
+    entrypoint: ["/bin/sh", "/migrate.sh"]
+
+  supabase-functions:
+    build:
+      context: .
+      dockerfile: supabase-selfhost/Dockerfile.functions
+    container_name: icankid-supabase-functions
+    restart: unless-stopped
+    depends_on:
+      supabase-migrate:
+        condition: service_completed_successfully
+    environment:
+      PORT: 9000
+      SUPABASE_URL: http://supabase-kong:8000
+      PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-http://localhost:8000}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      CODE_PEPPER: ${CODE_PEPPER}
+      CODE_VAULT_KEY: ${CODE_VAULT_KEY}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://sanchoi.icankid.vn,https://admin-truyen.icankid.vn,http://localhost:3099,http://localhost:3100}
+      SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-86400}
+      SIGNED_URL_TTL_SECONDS: ${SIGNED_URL_TTL_SECONDS:-300}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
+
+  supabase-kong:
+    image: kong:2.8.1
+    container_name: icankid-supabase-kong
+    restart: unless-stopped
+    depends_on:
+      supabase-auth:
+        condition: service_healthy
+      supabase-rest:
+        condition: service_started
+      supabase-storage:
+        condition: service_healthy
+      supabase-functions:
+        condition: service_healthy
+    ports:
+      - "${SUPABASE_PORT:-8000}:8000"
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl
+      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
+      KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+    volumes:
+      - ./supabase-selfhost/kong.yml.template:/etc/kong/kong.yml.template:ro
+      - ./supabase-selfhost/kong-entrypoint.sh:/kong-entrypoint.sh:ro
+    entrypoint: ["/bin/sh", "/kong-entrypoint.sh"]
+
+  admin-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: icankid-kho-truyen-admin
+    restart: unless-stopped
+    depends_on:
+      supabase-migrate:
+        condition: service_completed_successfully
+      supabase-kong:
+        condition: service_started
+    ports:
+      - "${ADMIN_PORT:-3100}:80"
+    environment:
+      VITE_DATA_SOURCE: ${VITE_DATA_SOURCE:-supabase}
+      PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-http://localhost:8000}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      PUBLIC_READER_URL: ${PUBLIC_READER_URL:-https://sanchoi.icankid.vn/thu-vien}
+
+volumes:
+  supabase_db_data:
+  supabase_storage_data:

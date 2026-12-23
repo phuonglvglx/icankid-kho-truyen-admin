@@ -1,0 +1,47 @@
+{
+  "name": "kho-truyen-icankid",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test:unit": "node --test \"src/**/*.test.ts\" \"supabase/functions/**/*.test.ts\"",
+    "test:e2e": "node e2e/run-all.mjs",
+    "scan:secrets": "node scripts/scan-secrets.mjs"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/baloo-2": "^5.3.1",
+    "@fontsource/josefin-sans": "^5.3.1",
+    "@supabase/supabase-js": "2.120.0",
+    "page-flip": "2.0.7",
+    "pdfjs-dist": "6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-pageflip": "2.0.3",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.94.0",
+    "playwright-core": "1.65.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  },
+  "overrides": {
+    "react-pageflip": {
+      "page-flip": "2.0.7"
+    }
+  }
+}

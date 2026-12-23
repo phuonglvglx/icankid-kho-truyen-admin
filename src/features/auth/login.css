@@ -1,0 +1,456 @@
+/*
+ * Trang nhập mã (/): KHÔNG header, KHÔNG chân trang — hình minh họa phủ TOÀN BỘ khung nhìn. Ô nhập và nút "Vào thư viện" là phần tử THẬT đặt chồng lên đúng vị trí
+ * đã vẽ sẵn trong hình. Mọi toạ độ là PHẦN TRĂM của khung (khung luôn đúng tỷ lệ 16:9) nên không lệch ở bất kỳ kích thước nào.
+ *
+ * Khung 16:9 luôn CAO BẰNG khung nhìn (rộng = cao × 16/9):
+ *  - khung nhìn hẹp hơn 16:9 (máy tính bảng ngang, cửa sổ vuông vắn): hình lớn hơn khung nhìn một chút và bị cắt hai bên (phần bị cắt chỉ là rừng; tiêu đề, thẻ nhập và nhân vật
+ *    nằm trong 32%–69% bề rộng giữa), nên hình phủ kín mà không méo;
+ *  - khung nhìn rộng hơn 16:9 (màn hình rộng): hình nằm giữa, hai bên là CHÍNH bức hình phóng to + làm mờ (.login-main::before) và mép hình mờ dần vào đó nên không có dải trống.
+ * Khung nhìn dọc (điện thoại, máy tính bảng dọc) dùng bố cục riêng ở khối @media cuối tệp. Thông báo lỗi/trạng thái nằm ở đáy khung (nền đặc, chữ tương phản), không chiếm chỗ.
+ */
+.login-root {
+  background: #062b25;
+}
+
+.login-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: clip;
+  isolation: isolate;
+}
+/* Nền phủ kín khung nhìn ở cả hai bên hình 16:9: chính bức hình phóng to, mờ và tối đi. */
+.login-main::before {
+  content: '';
+  position: absolute;
+  inset: -4%;
+  z-index: -1;
+  background: #073d35 url('../../assets/ui/login-art.webp') center / cover no-repeat;
+  filter: blur(22px) brightness(0.7) saturate(1.1);
+}
+
+/* Khung cao đúng bằng khung nhìn (rộng = cao × 16/9). */
+.login-form {
+  position: relative;
+  flex: none;
+  width: calc(100vh * 16 / 9);
+}
+@supports (height: 100svh) {
+  .login-form {
+    width: calc(100svh * 16 / 9);
+  }
+}
+
+.login-stage {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #073d35;
+  isolation: isolate;
+  /* Mép trái/phải mờ dần vào nền phía sau khi khung hẹp hơn khung nhìn (màn hình rộng); khi khung tràn khung nhìn thì mép nằm ngoài màn hình. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+
+.login-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Chỉ dùng cho điện thoại dọc (xem khối @media cuối tệp); ở các cỡ khác logo ẩn và thẻ bọc không tạo hộp nên bố cục 16:9 không đổi. */
+.login-card {
+  display: contents;
+}
+.login-m-logo {
+  display: none;
+}
+
+.login-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Nhãn "Mã truy cập của bé" phủ cả thẻ trắng trong hình: bấm vào đâu trong thẻ cũng đưa con trỏ vào ô nhập (vùng chạm lớn hơn ô vẽ sẵn). */
+.login-card-label {
+  position: absolute;
+  z-index: 1;
+  left: 33.8%;
+  top: 36.3%;
+  width: 32.4%;
+  height: 17.7%;
+  color: transparent;
+  font-size: 0;
+  cursor: text;
+}
+
+.login-fields {
+  position: absolute;
+  z-index: 2;
+  left: 35.6%;
+  top: 43.8%;
+  width: 29%;
+  height: 7.2%;
+  display: flex;
+  gap: 2.9%;
+  align-items: stretch;
+  margin: 0;
+}
+
+.login-input {
+  width: 59.2%;
+  height: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 9%;
+  border: 1px solid #777;
+  border-radius: clamp(5px, 0.73cqw, 14px);
+  background: #fff;
+  color: #22350f;
+  font: 700 clamp(10px, 1.2cqw, 20px) Arial, Helvetica, sans-serif;
+  outline: none;
+}
+.login-input::placeholder {
+  color: #999;
+  opacity: 1;
+  font-weight: 700;
+}
+.login-input:focus {
+  border-color: #168779;
+  box-shadow: 0 0 0 3px #16877930;
+}
+.login-input[aria-invalid='true'] {
+  border-color: #c4361e;
+}
+
+/* Nút thật trong suốt, đặt đúng lên nút "Vào thư viện!" vẽ sẵn trong hình. */
+.login-submit {
+  position: absolute;
+  left: 62.1%;
+  top: 0;
+  width: 37.9%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+  cursor: pointer;
+  outline: none;
+}
+.login-submit:focus-visible {
+  outline: 3px solid #ffea6a;
+  outline-offset: 3px;
+}
+/* Đang kiểm tra / phải chờ: phủ mờ lên nút vẽ sẵn để bé thấy nút tạm không bấm được (lời giải thích nằm ở vùng thông báo). */
+.login-submit:disabled {
+  cursor: not-allowed;
+  background: rgb(255 255 255 / 0.55);
+}
+
+/* Màn hình cảm ứng: chữ ≥ 16px (iOS không tự phóng to khi chạm vào ô) và nút có vùng chạm ≥ 44px dù hình thu nhỏ. */
+@media (pointer: coarse) {
+  .login-input {
+    font-size: max(16px, 1.2cqw);
+  }
+  .login-submit {
+    top: 50%;
+    height: max(100%, 44px);
+    transform: translateY(-50%);
+  }
+}
+
+/* Thông báo: nổi ở đáy khung (không chiếm chỗ, không làm khung nhảy khi có/không có thông báo); chỉ các thông báo nhận chuột/chạm. */
+.login-feedback {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 2.5%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  padding: 0 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+.login-feedback > * {
+  pointer-events: auto;
+}
+
+.login-message {
+  margin: 0;
+  max-width: min(40rem, 92vw);
+  padding: 0.4rem 1.1rem;
+  border-radius: 999px;
+  font: 700 clamp(15px, 1.4vw, 19px) / 1.35 'Baloo 2', 'Nunito Variable', system-ui, sans-serif;
+}
+.login-message--error {
+  background: #ffe3e0;
+  color: #a3321d;
+}
+.login-message--notice {
+  background: #fff3c4;
+  color: #4a3b00;
+}
+.login-message--status {
+  background: rgb(6 43 37 / 0.85);
+  color: #fff;
+}
+
+.login-demo {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.75rem;
+  background: rgb(6 43 37 / 0.8);
+  color: rgb(255 255 255 / 0.85);
+  font-size: 0.875rem;
+}
+.login-demo button {
+  cursor: pointer;
+  border-radius: 0.25rem;
+  font-weight: 700;
+  text-decoration: underline dotted;
+  text-underline-offset: 4px;
+}
+.login-demo button:hover {
+  color: #fff;
+}
+
+/*
+ * KHUNG NHÌN DỌC (điện thoại dọc, máy tính bảng dọc): bố cục riêng với nền dọc login-art-mobile.webp (cùng nhân vật/phong cách với tranh 16:9, ghép từ chính tranh gốc).
+ * Logo + lời chào + thẻ nhập mã là phần tử THẬT (ô nhập/nút ≥ 48px). Thông báo nằm NGAY TRÊN thẻ, trên nền rừng tối — không đè lên
+ * nhân vật hay ô nhập.
+ *
+ * Điều kiện: tỷ lệ rộng/cao ≤ 1 (dọc), HOẶC rộng ≤ 900px và tỷ lệ ≤ 3/2 (điện thoại/cửa sổ hẹp). KHÔNG dùng "orientation: portrait": khi bàn phím ảo mở, nhiều trình duyệt thu
+ * chiều cao khung nhìn (375×667 → 375×350) làm khung "ngang" và bố cục sẽ nhảy về 16:9 đúng lúc bé đang gõ. Tỷ lệ ≤ 3/2 vẫn bao
+ * trọn điện thoại dọc kể cả khi bàn phím chiếm nửa màn hình (360×300 = 1,2), còn điện thoại ngang (≥ 16:10, thường 16:9 trở lên:
+ * 568×320, 844×390…), máy tính bảng (> 600px) và màn hình máy tính vẫn giữ bố cục 16:9 ở trên.
+ */
+@media (max-aspect-ratio: 1/1), (max-width: 900px) and (max-aspect-ratio: 3/2) {
+  .login-root {
+    --login-art-h: calc(100vw * 496 / 840); /* chiều cao phần nhóm nhân vật ở đáy ảnh nền (840×1840, nhóm cao 496) */
+    --login-tuck: 0.75rem; /* thẻ trắng đè lên đỉnh đầu nhân vật giữa, như thẻ trong tranh 16:9 */
+  }
+
+  .login-main {
+    overflow-x: clip;
+    overflow-y: visible;
+    justify-content: flex-start;
+    align-items: stretch;
+    padding-bottom: calc(var(--login-art-h) - var(--login-tuck));
+    background: #073d35 url('../../assets/ui/login-art-mobile.webp') center bottom / 100% auto no-repeat;
+  }
+  .login-main::before {
+    content: none;
+  }
+
+  .login-form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 28rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+  .login-stage {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  /* Khung 16:9 không còn: các phần tử con (logo, lời chào, thẻ) thành phần tử của cột dọc. */
+  .login-stage {
+    display: contents;
+  }
+  .login-art {
+    display: none;
+  }
+
+  .login-m-logo {
+    display: block;
+    align-self: center;
+    width: 8rem;
+    height: auto;
+    margin-top: clamp(1rem, 4svh, 2rem);
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 3px 0 rgb(0 0 0 / 0.18);
+  }
+
+  h1.login-welcome {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    margin: 0.9rem 0 0;
+    color: #fff;
+    text-align: center;
+    text-wrap: balance;
+    text-shadow: 0 2px 0 rgb(0 0 0 / 0.35);
+    font: 800 clamp(1.5rem, 7.2vw, 2rem) / 1.15 'Baloo 2', 'Nunito Variable', system-ui, sans-serif;
+  }
+
+  /* Thông báo: ngay trên thẻ (đẩy thẻ + nhân vật xuống đáy, phần trống nằm trên cùng nên thẻ luôn đè đúng đỉnh nhóm nhân vật). */
+  .login-feedback {
+    position: static;
+    order: 3;
+    margin-top: auto;
+    padding: 0.75rem 0;
+    pointer-events: auto;
+  }
+  .login-message {
+    max-width: none;
+    border-radius: 1rem;
+    font-size: 1rem;
+  }
+  .login-card {
+    order: 4;
+    display: block;
+    position: relative;
+    z-index: 2;
+    box-sizing: border-box;
+    padding: 1rem 1rem 1.1rem;
+    border-radius: 1.5rem;
+    background: #fff;
+    box-shadow: 0 6px 0 rgb(0 0 0 / 0.16), 0 10px 24px rgb(0 0 0 / 0.25);
+  }
+  .login-card-label {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    margin: 0 0 0.5rem;
+    color: #315817;
+    font: 700 1.1rem / 1.2 'Baloo 2', 'Nunito Variable', system-ui, sans-serif;
+    text-align: center;
+  }
+  .login-fields {
+    position: static;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: auto;
+    height: auto;
+  }
+  .login-input {
+    width: 100%;
+    height: 3rem;
+    min-height: 48px;
+    padding: 0 1rem;
+    border: 2px solid #b9c9a3;
+    border-radius: 0.9rem;
+    font-size: 1.125rem;
+    text-align: center;
+  }
+  .login-input:focus {
+    border-color: #168779;
+  }
+  .login-input[aria-invalid='true'] {
+    border-color: #c4361e;
+  }
+  .login-submit {
+    position: static;
+    width: 100%;
+    height: 3rem;
+    min-height: 48px;
+    transform: none;
+    border-radius: 999px;
+    background: #e2328f;
+    box-shadow: 0 4px 0 #a31b68;
+    color: #fff;
+    font: 800 1.25rem / 1 'Baloo 2', 'Nunito Variable', system-ui, sans-serif;
+  }
+  .login-submit:disabled {
+    background: #e2328f;
+    opacity: 0.6;
+    box-shadow: 0 2px 0 #a31b68;
+  }
+  .login-submit:focus-visible {
+    outline-color: #315817;
+  }
+}
+
+/* Máy tính bảng dọc (rộng > 600px): bố cục dọc nhưng thoáng hơn, chữ và logo lớn hơn. */
+@media (min-width: 601px) and (max-aspect-ratio: 1/1), (min-width: 601px) and (max-width: 900px) and (max-aspect-ratio: 3/2) {
+  .login-form {
+    max-width: 34rem;
+  }
+  .login-m-logo {
+    width: 11rem;
+  }
+  h1.login-welcome {
+    font-size: 2.6rem;
+  }
+  .login-card-label {
+    font-size: 1.3rem;
+  }
+}
+
+/* Nút quay về Sảnh Vườn Trên Mây khi tích hợp cùng cổng */
+.login-back-lobby {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 16px 6px 12px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  color: #0057a5;
+  box-shadow: 0 4px 0 rgb(0 87 165 / 0.25), 0 6px 18px rgb(0 0 0 / 0.22);
+  font: 800 16px / 1 'Baloo 2', 'Nunito Variable', system-ui, sans-serif;
+  text-decoration: none;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+.login-back-lobby:hover {
+  transform: scale(1.03);
+}
+.login-back-lobby:active {
+  transform: translateY(3px);
+}
+.login-back-lobby:focus-visible {
+  outline: 3px solid #fdb515;
+  outline-offset: 2px;
+}
+.login-back-lobby svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 480px) {
+  .login-back-lobby {
+    min-height: 40px;
+    padding: 6px 12px 6px 10px;
+    font-size: 14px;
+  }
+  .login-back-lobby svg {
+    width: 18px;
+    height: 18px;
+  }
+}

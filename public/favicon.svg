@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect x="6" y="6" width="116" height="116" rx="34" fill="#d8f06a" stroke="#4a3b47" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <g transform="translate(64 40) scale(.62)"><circle r="54" fill="#ffe08a" opacity=".28"/><polygon points="0.0,-40.0 10.6,-14.6 38.0,-12.4 17.1,5.6 23.5,32.4 0.0,18.0 -23.5,32.4 -17.1,5.6 -38.0,-12.4 -10.6,-14.6" fill="#ffe08a" stroke="#4a3b47" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="-8" cy="-2" r="3" fill="#4a3b47"/><circle cx="8" cy="-2" r="3" fill="#4a3b47"/><path d="M -6 8 Q 0 14 6 8" fill="none" stroke="#4a3b47" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></g>
+  <g transform="translate(64 108) scale(.42)">
+    <path d="M -126 -58 L -126 2 Q -62 -14 0 8 Q 62 -14 126 2 L 126 -58 Z" fill="#a9d8f5" stroke="#4a3b47" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M 0 -52 Q -56 -80 -116 -66 L -116 -8 Q -56 -24 0 0 Z" fill="#fff" stroke="#4a3b47" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M 0 -52 Q 56 -80 116 -66 L 116 -8 Q 56 -24 0 0 Z" fill="#fff" stroke="#4a3b47" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="M -96 -52 Q -56 -62 -22 -48 M -96 -36 Q -56 -46 -22 -32 M 96 -52 Q 56 -62 22 -48 M 96 -36 Q 56 -46 22 -32" fill="none" stroke="#d6c6f0" stroke-width="4" stroke-linecap="round"/></g></svg>

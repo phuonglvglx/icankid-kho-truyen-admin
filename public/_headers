@@ -1,0 +1,24 @@
+# Cloudflare Pages: tiêu đề HTTP cho bản production (Vite chép tệp này vào dist/). KHÔNG có tác dụng khi chạy `npm run dev`.
+#
+# CONTENT-SECURITY-POLICY: đang ở chế độ REPORT-ONLY (chỉ báo vi phạm trong Console của trình duyệt, KHÔNG chặn gì).
+# Lý do: chưa có dữ liệu thực tế từ trình duyệt thật. Quy trình bật bắt buộc (xem supabase/README.md, mục "CSP"):
+#   1. Triển khai bản này lên staging, mở mọi trang (trang bé, đọc truyện, admin, editor kéo-thả, tải ảnh) với DevTools → Console.
+#   2. Không còn dòng "[Report Only] Refused to …" → đổi tên tiêu đề thành Content-Security-Policy (đổi MỘT chỗ, giữ nguyên giá trị).
+#   3. Theo dõi staging thêm một thời gian rồi mới áp dụng cho production.
+#
+# Căn cứ (đo từ bản build thật): không có <script> inline; font là tệp woff2 tự lưu; ảnh nền duy nhất dạng data: là một SVG;
+# ảnh tải lên ở chế độ demo dùng blob: (IndexedDB); mọi cuộc gọi mạng đi tới Supabase (auth, REST, Edge Function, Storage).
+# Các style={{…}} của React đặt qua CSSOM nên không cần 'unsafe-inline', nhưng giữ lại trong giai đoạn Report-Only; thử bỏ sau
+# khi đã quan sát (một số thư viện có thể chèn thẻ <style>).
+#
+# CHƯA SIẾT NGUỒN SUPABASE: dùng https://*.supabase.co vì tệp này không đọc được project ref. Khi bật bắt buộc, hãy thay bằng
+# đúng https://<project-ref>.supabase.co để một project Supabase khác không nhận được dữ liệu từ trang này.
+#
+# CHƯA CÓ ENDPOINT BÁO CÁO: vi phạm chỉ hiện trong Console. Thêm `report-uri`/`report-to` khi có nơi nhận.
+#
+# CÂN NHẮC SAU (quyết định của chủ dự án, không bật ở đây):
+#   X-Frame-Options: DENY            chống nhúng trang vào iframe (clickjacking). Bỏ qua nếu bạn CHỦ Ý nhúng trang vào nơi khác.
+#   frame-ancestors 'none'           (đã có trong CSP bên dưới nhưng chỉ có tác dụng chặn khi CSP được bật bắt buộc)
+#   X-Content-Type-Options: nosniff
+/*
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

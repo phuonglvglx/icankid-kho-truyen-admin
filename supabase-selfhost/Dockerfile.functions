@@ -1,0 +1,15 @@
+FROM denoland/deno:alpine-2.2.4
+
+WORKDIR /app
+
+COPY supabase/functions/_shared ./supabase/functions/_shared
+COPY supabase-selfhost/functions-server.ts ./supabase-selfhost/functions-server.ts
+
+RUN deno cache supabase-selfhost/functions-server.ts
+
+EXPOSE 9000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+  CMD deno eval "const r = await fetch('http://127.0.0.1:9000/health'); Deno.exit(r.ok ? 0 : 1);"
+
+CMD ["run", "--allow-net", "--allow-env", "supabase-selfhost/functions-server.ts"]
